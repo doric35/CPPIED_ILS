@@ -100,6 +100,7 @@ protected:
     // Frees any Gurobi model/environment left allocated by a test.
     void TearDown() override {
         n->reset();
+        cppied_context_fixture::TearDown();
     }
 };
 

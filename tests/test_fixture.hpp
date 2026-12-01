@@ -4,6 +4,7 @@
 #include "../include/structures.hpp"
 #include "../include/cppied_method_base.hpp"
 #include "../include/utils.hpp"
+#include "test_context.hpp"
 
 struct cppied_context_fixture: public ::testing::Test{
 protected:
@@ -23,6 +24,9 @@ protected:
     // Generated config files (with resolved paths) live in the build tree
     static constexpr const char* config_path =
             PROJECT_SOURCE_DIR "/tests/configurations/test_config.txt";
+
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
 };
 
 struct cppied_method_fixture: public cppied_context_fixture{
@@ -61,4 +65,7 @@ protected:
     // Generated config files (with resolved paths) live in the build tree
     static constexpr const char* config_path =
             PROJECT_SOURCE_DIR "/tests/configurations/ilp_test_config.txt";
+
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
 };

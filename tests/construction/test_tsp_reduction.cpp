@@ -54,8 +54,13 @@ struct tsp_reduction_neighborhood : public neighborhood_tsp {
     using neighborhood_tsp::setTrialFromTspTour;
 };
 
-// Seed for which LKH returns the {39,14} tour on the fixture path.
+// Seed with which the split path and the LKH tour of the defect (2) tests
+// were recorded (macOS, libc++). The random draws behind a seed differ between
+// standard libraries, so no test may rely on what LKH returns for it.
 constexpr unsigned FAILING_SEED = 0;
+
+// Seeds swept by the seed-independent tests.
+constexpr unsigned N_SEEDS = 20;
 
 // 1-based TSP tour that visits trial.path[k] in the listed order, forward
 // (false) or flipped (true). Ids 1..3 are the dummy nodes; segment k uses
@@ -102,14 +107,17 @@ protected:
 // ---------------------------------------------------------------------------
 
 // Regression (defect 1): same check as dp_sweeper_fixture.TspReductionDoesNotIncreaseCost,
-// with a seed that always fails.
-TEST_F(tsp_reduction_fixture, SolveTspReductionDoesNotIncreaseInputCost_FixedSeed) {
-    tsp_reduction_sweeper dps(ctx, P, sol);
+// for every seed of a sweep: no seed may give a path worse than the input.
+TEST_F(tsp_reduction_fixture, SolveTspReductionDoesNotIncreaseInputCost_AnySeed) {
     const cost_t before = sol.cost;
     ASSERT_EQ(before, (cost_t{39, 13}));
-    ctx.rng.seed(FAILING_SEED);
-    dps.solveTspReduction();
-    EXPECT_LE(sol.cost, before) << "TSP reduction returned a path worse than its input";
+    for (unsigned seed = 0; seed < N_SEEDS; ++seed) {
+        cppied_solution s = sol;
+        tsp_reduction_sweeper dps(ctx, P, s);
+        ctx.rng.seed(seed);
+        dps.solveTspReduction();
+        EXPECT_LE(s.cost, before) << "seed " << seed << ": TSP reduction returned a path worse than its input";
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -127,38 +135,61 @@ TEST_F(tsp_reduction_fixture, AlternateOrientationsDegradeFixturePath) {
 
 // Control (green): neighborhood_tsp never worsens the path it receives. The
 // increase is therefore relative to the path before re-orientation.
-TEST_F(tsp_reduction_fixture, TspLocalSearchDoesNotWorsenItsOwnInput_FixedSeed) {
-    tsp_reduction_sweeper dps(ctx, P, sol);
-    dps.setInitialSolutionAlternateOrientations();
-    sol.cost = dps.geometry.cost(sol);
-    const cost_t reoriented = sol.cost;
-    ctx.rng.seed(FAILING_SEED);
-    neighborhood_tsp n(ctx, P, sol);
-    n.local_search();
-    EXPECT_LE(sol.cost, reoriented);
+TEST_F(tsp_reduction_fixture, TspLocalSearchDoesNotWorsenItsOwnInput_AnySeed) {
+    for (unsigned seed = 0; seed < N_SEEDS; ++seed) {
+        cppied_solution s = sol;
+        tsp_reduction_sweeper dps(ctx, P, s);
+        dps.setInitialSolutionAlternateOrientations();
+        s.cost = dps.geometry.cost(s);
+        const cost_t reoriented = s.cost;
+        ctx.rng.seed(seed);
+        neighborhood_tsp(ctx, P, s).local_search();
+        EXPECT_LE(s.cost, reoriented) << "seed " << seed;
+    }
 }
 
-// Regression (defect 1): whatever the local search returns, solveTspReduction must keep the
-// better of its input and the TSP result. Same seed, so the local search
-// returns {39,14} and the input {39,13} must be kept.
-TEST_F(tsp_reduction_fixture, SolveTspReductionKeepsInputWhenTspResultIsWorse_FixedSeed) {
-    // What the local search returns on the re-oriented path for this seed.
-    cppied_solution reoriented = sol;
-    {
+// Regression (defect 1): solveTspReduction must keep the better of its input
+// and the TSP result. A worse TSP result is forced without relying on LKH:
+// with an LKH executable that does not exist, tsp_engine::lkh returns the
+// warm start, i.e. the split re-oriented path in its order. Splitting a
+// straight segment does not change the cost, so the local search keeps the
+// re-oriented path ({67,21}), worse than the input ({39,13}) for every seed
+// and every platform.
+class tsp_reduction_no_lkh_fixture : public tsp_reduction_fixture {
+protected:
+    void SetUp() override {
+        tsp_reduction_fixture::SetUp();
+        ctx.config["LKH_EXECUTABLE"] = ctx.config.at("WORKING_DIRECTORY") + "/" + ctx.run_id + "_no_lkh";
+        ASSERT_FALSE(std::filesystem::exists(ctx.config.at("LKH_EXECUTABLE")));
+    }
+};
+
+// Precondition (green): without LKH, the local search returns nothing better
+// than the re-oriented path, which is worse than the input.
+TEST_F(tsp_reduction_no_lkh_fixture, LocalSearchKeepsReorientedPathWithoutLkh_AnySeed) {
+    for (unsigned seed = 0; seed < N_SEEDS; ++seed) {
+        cppied_solution reoriented = sol;
         tsp_reduction_sweeper tmp(ctx, P, reoriented);
         tmp.setInitialSolutionAlternateOrientations();
         reoriented.cost = tmp.geometry.cost(reoriented);
-        ctx.rng.seed(FAILING_SEED);
-        neighborhood_tsp(ctx, P, reoriented).local_search();
+        const cost_t before_search = reoriented.cost;
+        ctx.rng.seed(seed);
+        EXPECT_FALSE(neighborhood_tsp(ctx, P, reoriented).local_search()) << "seed " << seed;
+        EXPECT_EQ(reoriented.cost, before_search) << "seed " << seed;
+        EXPECT_GT(reoriented.cost, sol.cost) << "seed " << seed;
     }
-    const cost_t input = sol.cost;
-    ASSERT_GT(reoriented.cost, input) << "seed no longer reproduces a TSP result worse than the input";
+}
 
-    tsp_reduction_sweeper dps(ctx, P, sol);
-    ctx.rng.seed(FAILING_SEED);
-    dps.solveTspReduction();
-    EXPECT_EQ(sol.cost, input) << "input " << input << " discarded for " << sol.cost;
-    EXPECT_EQ(sol.path, inputPath());
+TEST_F(tsp_reduction_no_lkh_fixture, SolveTspReductionKeepsInputWhenTspResultIsWorse_AnySeed) {
+    const cost_t input = sol.cost;
+    for (unsigned seed = 0; seed < N_SEEDS; ++seed) {
+        cppied_solution s = sol;
+        tsp_reduction_sweeper dps(ctx, P, s);
+        ctx.rng.seed(seed);
+        dps.solveTspReduction();
+        EXPECT_EQ(s.cost, input) << "seed " << seed << ": input " << input << " discarded for " << s.cost;
+        EXPECT_EQ(s.path, inputPath()) << "seed " << seed;
+    }
 }
 
 // ---------------------------------------------------------------------------

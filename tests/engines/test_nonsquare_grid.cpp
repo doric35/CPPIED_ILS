@@ -55,6 +55,9 @@ protected:
             read_matrix<double>(instanceFile(GetParam(), "req"))),
           geometry(P), coverage(P) {}
 
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
+
     int hId(int row, int col) const { return row * geometry.n_cols + col; }
     int vId(int col, int row) const { return geometry.horizontal_bound + col * geometry.n_rows + row; }
     bool isVertical(int v) const { return v >= geometry.horizontal_bound; }
@@ -321,6 +324,7 @@ protected:
 
 TEST_P(nonsquare_ils_fixture, IlsSolutionIsFeasibleAndConsistent) {
     cppied_context ils_ctx(read_configuration(ils_config_path));
+    run_files_guard ils_files{ils_ctx};
     ils algorithm(ils_ctx, P);
     algorithm.initialize();
     ils_ctx.start_time = std::chrono::high_resolution_clock::now();

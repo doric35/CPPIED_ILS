@@ -1222,7 +1222,8 @@ protected:
     }
 
     static void TearDownTestSuite() {
-        // optional cleanup
+        // Removes the suite's LKH files and Gurobi logs from WORKING_DIRECTORY.
+        if (ctx_vlf) remove_run_files(*ctx_vlf);
     }
 
     void SetUp() override{

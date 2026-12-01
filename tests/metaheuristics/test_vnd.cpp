@@ -115,6 +115,9 @@ protected:
             read_matrix<double>(pod_path),
             read_matrix<double>(req_path)) {}
 
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
+
     void SetUp() override {
         v = std::make_unique<vnd_accessor>(ctx, P);
         v->initialize();

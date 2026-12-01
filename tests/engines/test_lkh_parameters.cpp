@@ -458,3 +458,45 @@ TEST_F(lkh_write_configuration_fixture, RemoveFilesKeepsOtherRunsFiles) {
     EXPECT_TRUE(fs::exists(tsp_engine::file(b, ".par")));
     EXPECT_TRUE(fs::exists(unrelated));
 }
+
+// ---------------------------------------------------------------------------
+// remove_run_files (tests/test_context.hpp) — fixture TearDown cleanup.
+// ---------------------------------------------------------------------------
+
+TEST_F(lkh_write_configuration_fixture, RemoveRunFilesDeletesLkhFilesAndLogs) {
+    cppied_context ctx(config());
+    for (const char* extension : tsp_engine::FILE_EXTENSIONS)
+        std::ofstream(file(extension)) << "x";
+    std::ofstream(file("_modeling.log")) << "x";
+    std::ofstream(file("_reallocation.log")) << "x";
+
+    remove_run_files(ctx);
+    for (const char* extension : tsp_engine::FILE_EXTENSIONS)
+        EXPECT_FALSE(fs::exists(file(extension))) << extension;
+    EXPECT_FALSE(fs::exists(file("_modeling.log")));
+    EXPECT_FALSE(fs::exists(file("_reallocation.log")));
+}
+
+// A run whose id extends this one (p5 vs p50) or another seed is untouched.
+TEST_F(lkh_write_configuration_fixture, RemoveRunFilesKeepsOtherRunsFiles) {
+    cppied_context ctx(config());
+    fs::path longer = dir / (ctx.run_id + "0.par");
+    fs::path other_seed = dir / ("lkh_params_test_s8_p" + std::to_string(::getpid()) + ".par");
+    fs::path unrelated = write_file("unrelated.txt", "keep");
+    std::ofstream(longer) << "x";
+    std::ofstream(other_seed) << "x";
+    std::ofstream(file(".par")) << "x";
+
+    remove_run_files(ctx);
+    EXPECT_FALSE(fs::exists(file(".par")));
+    EXPECT_TRUE(fs::exists(longer));
+    EXPECT_TRUE(fs::exists(other_seed));
+    EXPECT_TRUE(fs::exists(unrelated));
+}
+
+TEST_F(lkh_params_fixture, RemoveRunFilesIgnoresMissingWorkingDirectory) {
+    config_t c = base_config();
+    EXPECT_NO_THROW(remove_run_files(cppied_context(c)));
+    c["WORKING_DIRECTORY"] = (dir / "does_not_exist").string();
+    EXPECT_NO_THROW(remove_run_files(cppied_context(c)));
+}

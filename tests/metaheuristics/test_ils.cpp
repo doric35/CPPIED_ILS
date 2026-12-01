@@ -95,6 +95,9 @@ protected:
             read_matrix<double>(req_path)),
             cb({}){}
 
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
+
     void SetUp() override {
         algorithm = std::make_unique<ils_accessor>(ctx, P);
         algorithm->initialize();
@@ -324,6 +327,9 @@ protected:
               P(read_matrix<int>(seabed_path),
                 read_matrix<double>(pod_path),
                 read_matrix<double>(req_path)) {}
+
+    // Removes this test's LKH files and Gurobi logs from WORKING_DIRECTORY.
+    void TearDown() override { remove_run_files(ctx); }
 
     void SetUp() override {
         algorithm = std::make_unique<ils_accessor>(ctx, P);
