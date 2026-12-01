@@ -2,6 +2,7 @@
 #include <random>
 #include <set>
 #include "../../include/algorithms/MaximumCover.hpp"
+#include "../test_context.hpp"
 
 // ============================================================================
 // MaximumCover unit tests
@@ -79,7 +80,7 @@ std::string to_string(const std::vector<cost_t>& costs) {
 
 TEST(MaximumCover, BeforeSolve_SolutionEmptyAndCostZero) {
     std::vector<cost_t> costs = {{3,0},{4,0},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     EXPECT_TRUE(mc.getSolution().empty());
     EXPECT_EQ(mc.getCost(), (cost_t{0,0}));
 }
@@ -87,7 +88,7 @@ TEST(MaximumCover, BeforeSolve_SolutionEmptyAndCostZero) {
 // Empty input before solve(): getters stay well defined.
 TEST(MaximumCover, EmptyCosts_GettersBeforeSolve) {
     std::vector<cost_t> costs;
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     EXPECT_TRUE(mc.getSolution().empty());
     EXPECT_EQ(mc.getCost(), (cost_t{0,0}));
 }
@@ -95,7 +96,7 @@ TEST(MaximumCover, EmptyCosts_GettersBeforeSolve) {
 // Empty input: solve() must not read costs[0]; solution empty, cost zero.
 TEST(MaximumCover, EmptyCosts_SolveIsNoOp) {
     std::vector<cost_t> costs;
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     EXPECT_TRUE(mc.getSolution().empty());
     EXPECT_EQ(mc.getCost(), (cost_t{0,0}));
@@ -107,7 +108,7 @@ TEST(MaximumCover, EmptyCosts_SolveIsNoOp) {
 
 TEST(MaximumCover, SingleElement_Selected) {
     std::vector<cost_t> costs = {{7,2}};
-    MaximumCover mc(costs, 1);
+    MaximumCover mc(costs, 1, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{0}));
     EXPECT_EQ(mc.getCost(), (cost_t{7,2}));
@@ -116,7 +117,7 @@ TEST(MaximumCover, SingleElement_Selected) {
 // spacing == 1: no conflict at all, every element (non-negative) can be taken.
 TEST(MaximumCover, SpacingOne_AllPositiveSelected) {
     std::vector<cost_t> costs = {{1,0},{2,0},{3,0},{4,0}};
-    MaximumCover mc(costs, 1);
+    MaximumCover mc(costs, 1, shared_test_context());
     mc.solve();
     auto sol = mc.getSolution();
     EXPECT_EQ(std::set<int>(sol.begin(), sol.end()), (std::set<int>{0,1,2,3}));
@@ -126,7 +127,7 @@ TEST(MaximumCover, SpacingOne_AllPositiveSelected) {
 // n == spacing: only one element can be picked, it must be the best one.
 TEST(MaximumCover, SizeEqualsSpacing_BestSingleElement) {
     std::vector<cost_t> costs = {{2,0},{9,0},{4,0}};
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{1}));
     EXPECT_EQ(mc.getCost(), (cost_t{9,0}));
@@ -135,7 +136,7 @@ TEST(MaximumCover, SizeEqualsSpacing_BestSingleElement) {
 // n < spacing: forward pass must not run past the end of the cost vector.
 TEST(MaximumCover, SizeSmallerThanSpacing_BestSingleElement) {
     std::vector<cost_t> costs = {{2,0},{9,0}};
-    MaximumCover mc(costs, 5);
+    MaximumCover mc(costs, 5, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{1}));
     EXPECT_EQ(mc.getCost(), (cost_t{9,0}));
@@ -145,7 +146,7 @@ TEST(MaximumCover, SizeSmallerThanSpacing_BestSingleElement) {
 // The optimal value at index spacing-1 is the prefix maximum, not costs[m-1].
 TEST(MaximumCover, BaseWindowMaxNotLast_CostIsPrefixMax) {
     std::vector<cost_t> costs = {{5,0},{1,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), (cost_t{5,0}));
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{0}));
@@ -154,7 +155,7 @@ TEST(MaximumCover, BaseWindowMaxNotLast_CostIsPrefixMax) {
 // Same issue, but propagated past the base window: optimum is {0, 4}.
 TEST(MaximumCover, BaseWindowMaxNotLast_PropagatesToOptimum) {
     std::vector<cost_t> costs = {{5,0},{1,0},{0,0},{0,0},{4,0}};
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), (cost_t{9,0}));
     auto sol = mc.getSolution();
@@ -165,7 +166,7 @@ TEST(MaximumCover, BaseWindowMaxNotLast_PropagatesToOptimum) {
 // window (index spacing-1).
 TEST(MaximumCover, RootCanBeLastIndexOfBaseWindow) {
     std::vector<cost_t> costs = {{1,0},{6,0},{0,0},{3,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), (cost_t{9,0}));
     auto sol = mc.getSolution();
@@ -179,7 +180,7 @@ TEST(MaximumCover, RootCanBeLastIndexOfBaseWindow) {
 // Every other element, spacing 2: picks even indices when they dominate.
 TEST(MaximumCover, AlternatingCosts_PicksHighParity) {
     std::vector<cost_t> costs = {{5,0},{1,0},{5,0},{1,0},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     auto sol = mc.getSolution();
     EXPECT_EQ(std::set<int>(sol.begin(), sol.end()), (std::set<int>{0,2,4}));
@@ -189,7 +190,7 @@ TEST(MaximumCover, AlternatingCosts_PicksHighParity) {
 // A single large element beats two smaller compatible ones.
 TEST(MaximumCover, SingleLargeBeatsTwoSmall) {
     std::vector<cost_t> costs = {{3,0},{10,0},{3,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{1}));
     EXPECT_EQ(mc.getCost(), (cost_t{10,0}));
@@ -198,7 +199,7 @@ TEST(MaximumCover, SingleLargeBeatsTwoSmall) {
 // cost_t is lexicographic: equal length, turns break the tie.
 TEST(MaximumCover, LexicographicCost_TurnsBreakLengthTie) {
     std::vector<cost_t> costs = {{4,1},{4,5},{4,2}};
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{1}));
     EXPECT_EQ(mc.getCost(), (cost_t{4,5}));
@@ -207,7 +208,7 @@ TEST(MaximumCover, LexicographicCost_TurnsBreakLengthTie) {
 // Length dominates turns: {5,0} beats {4,100}.
 TEST(MaximumCover, LexicographicCost_LengthDominatesTurns) {
     std::vector<cost_t> costs = {{4,100},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{1}));
 }
@@ -215,7 +216,7 @@ TEST(MaximumCover, LexicographicCost_LengthDominatesTurns) {
 // All zero costs: cost is zero and whatever is returned stays feasible.
 TEST(MaximumCover, AllZeroCosts_CostZeroAndFeasible) {
     std::vector<cost_t> costs(6, cost_t{0,0});
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), (cost_t{0,0}));
     EXPECT_TRUE(is_feasible(costs, mc.getSolution(), 2));
@@ -224,7 +225,7 @@ TEST(MaximumCover, AllZeroCosts_CostZeroAndFeasible) {
 // All equal costs with many optimal solutions: result must still be optimal.
 TEST(MaximumCover, AllEqualCosts_OptimalCardinality) {
     std::vector<cost_t> costs(7, cost_t{1,0});
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     auto sol = mc.getSolution();
     EXPECT_TRUE(is_feasible(costs, sol, 3));
@@ -235,7 +236,7 @@ TEST(MaximumCover, AllEqualCosts_OptimalCardinality) {
 // Calling solve() twice must not duplicate the solution.
 TEST(MaximumCover, SolveTwice_SolutionNotDuplicated) {
     std::vector<cost_t> costs = {{5,0},{1,0},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     auto first = mc.getSolution();
     mc.solve();
@@ -249,7 +250,7 @@ TEST(MaximumCover, SolveTwice_SolutionNotDuplicated) {
 TEST(MaximumCover, SameInput_AnyOptimalSelection) {
     std::vector<cost_t> costs = {{1,0},{1,0},{1,0},{1,0},{1,0},{1,0}};
     const cost_t optimum = brute_force(costs, 2);
-    MaximumCover a(costs, 2), b(costs, 2);
+    MaximumCover a(costs, 2, shared_test_context()), b(costs, 2, shared_test_context());
     a.solve();
     b.solve();
     for (MaximumCover* mc : {&a, &b}) {
@@ -276,7 +277,7 @@ TEST(MaximumCover, Random_MatchesBruteForce) {
         std::vector<cost_t> costs(n);
         for (auto& c : costs) c = {len(gen), turns(gen)};
 
-        MaximumCover mc(costs, spacing);
+        MaximumCover mc(costs, spacing, shared_test_context());
         mc.solve();
         auto sol = mc.getSolution();
         cost_t expected = brute_force(costs, spacing);
@@ -302,7 +303,7 @@ TEST(MaximumCover, RandomZeroHeavy_MatchesBruteForce) {
         std::vector<cost_t> costs(n);
         for (auto& c : costs) c = zero(gen) ? cost_t{0,0} : cost_t{len(gen), 0};
 
-        MaximumCover mc(costs, spacing);
+        MaximumCover mc(costs, spacing, shared_test_context());
         mc.solve();
         auto sol = mc.getSolution();
         cost_t expected = brute_force(costs, spacing);
@@ -325,7 +326,7 @@ TEST(MaximumCover, ZeroSpacing_BehavesLikeSpacingOne) {
     std::vector<cost_t> costs = {{1,0},{2,0},{3,0}};
     const cost_t expected = {6,0};
     EXPECT_EXIT({
-        MaximumCover mc(costs, 0);
+        MaximumCover mc(costs, 0, shared_test_context());
         mc.solve();
         std::exit(mc.getCost() == expected ? 0 : 1);
     }, ::testing::ExitedWithCode(0), "");
@@ -335,7 +336,7 @@ TEST(MaximumCover, NegativeSpacing_BehavesLikeSpacingOne) {
     std::vector<cost_t> costs = {{1,0},{2,0},{3,0}};
     const cost_t expected = {6,0};
     EXPECT_EXIT({
-        MaximumCover mc(costs, -2);
+        MaximumCover mc(costs, -2, shared_test_context());
         mc.solve();
         std::exit(mc.getCost() == expected ? 0 : 1);
     }, ::testing::ExitedWithCode(0), "");
@@ -344,7 +345,7 @@ TEST(MaximumCover, NegativeSpacing_BehavesLikeSpacingOne) {
 // Spacing much larger than the input: a single element, the best one.
 TEST(MaximumCover, HugeSpacing_BestSingleElement) {
     std::vector<cost_t> costs = {{2,0},{1,0},{7,1},{7,0}};
-    MaximumCover mc(costs, 1000);
+    MaximumCover mc(costs, 1000, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getSolution(), (std::vector<int>{2}));
     EXPECT_EQ(mc.getCost(), (cost_t{7,1}));
@@ -353,7 +354,7 @@ TEST(MaximumCover, HugeSpacing_BestSingleElement) {
 // Single zero-cost element: still a feasible, consistent answer.
 TEST(MaximumCover, SingleZeroElement) {
     std::vector<cost_t> costs = {{0,0}};
-    MaximumCover mc(costs, 3);
+    MaximumCover mc(costs, 3, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), (cost_t{0,0}));
     EXPECT_TRUE(is_feasible(costs, mc.getSolution(), 3));
@@ -362,7 +363,7 @@ TEST(MaximumCover, SingleZeroElement) {
 // Negative turns with positive length: lexicographic order still applies.
 TEST(MaximumCover, NegativeTurns_LexicographicOptimum) {
     std::vector<cost_t> costs = {{3,-5},{3,2},{1,-1}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     EXPECT_EQ(mc.getCost(), brute_force(costs, 2));
     EXPECT_EQ(sum_costs(costs, mc.getSolution()), mc.getCost());
@@ -372,7 +373,7 @@ TEST(MaximumCover, NegativeTurns_LexicographicOptimum) {
 // getCost() (the cost reports the selected elements).
 TEST(MaximumCover, NegativeCosts_SolutionConsistentWithCost) {
     std::vector<cost_t> costs = {{-1,0},{4,0},{-3,0},{2,0},{-5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     auto sol = mc.getSolution();
     EXPECT_TRUE(is_feasible(costs, sol, 2));
@@ -383,7 +384,7 @@ TEST(MaximumCover, NegativeCosts_SolutionConsistentWithCost) {
 // getSolution() returns a copy: modifying it does not alter the solver.
 TEST(MaximumCover, GetSolution_ReturnsIndependentCopy) {
     std::vector<cost_t> costs = {{5,0},{1,0},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     auto sol = mc.getSolution();
     sol.push_back(99);
@@ -394,7 +395,7 @@ TEST(MaximumCover, GetSolution_ReturnsIndependentCopy) {
 // (MaximumCover keeps a reference to the costs by design).
 TEST(MaximumCover, Resolve_AfterCostsChange_UsesNewCosts) {
     std::vector<cost_t> costs = {{5,0},{1,0},{5,0}};
-    MaximumCover mc(costs, 2);
+    MaximumCover mc(costs, 2, shared_test_context());
     mc.solve();
     ASSERT_EQ(mc.getCost(), (cost_t{10,0}));
     costs = {{1,0},{9,0},{1,0}};

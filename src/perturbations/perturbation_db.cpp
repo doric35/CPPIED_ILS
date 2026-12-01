@@ -12,7 +12,7 @@ std::array<int, 4> perturbation_db::getDoubleBridgeIndexes() {
     int first_index = greedyCandidateSample(candidates);
     std::array<int, 6> top_six = topSixCandidates(candidates, first_index);
     int end_candidate_index = std::min(6, static_cast<int>(candidates.size()));
-    std::shuffle(top_six.begin() + 1, top_six.begin() + end_candidate_index, rng);
+    std::shuffle(top_six.begin() + 1, top_six.begin() + end_candidate_index, ctx.rng);
     std::sort(top_six.begin(), top_six.begin() + 4);
     std::array<int, 4> db_sample;
     std::copy_n(top_six.begin(), 4, db_sample.begin());
@@ -21,11 +21,11 @@ std::array<int, 4> perturbation_db::getDoubleBridgeIndexes() {
 
 std::vector<int> perturbation_db::uniformCandidateSample() {
     std::uniform_int_distribution<> d(0,1);
-    int mod = d(rng);
+    int mod = d(ctx.rng);
     auto candidates_view = std::views::iota(1, static_cast<int>(solution.path.size())-1) |
                       std::views::filter([mod](int i){ return i % 2 == mod; });
     std::vector<int> candidates(candidates_view.begin(), candidates_view.end());
-    std::shuffle(candidates.begin(), candidates.end(), rng);
+    std::shuffle(candidates.begin(), candidates.end(), ctx.rng);
     int k = std::max(std::log(solution.path.size() / 2.0), 8.0);
     k = std::min(k, static_cast<int>(candidates.size()));
     return std::vector<int>(candidates.begin(), candidates.begin() + k);

@@ -320,7 +320,7 @@ protected:
 };
 
 TEST_P(nonsquare_ils_fixture, IlsSolutionIsFeasibleAndConsistent) {
-    cppied_context ils_ctx = read_configuration(ils_config_path);
+    cppied_context ils_ctx(read_configuration(ils_config_path));
     ils algorithm(ils_ctx, P);
     algorithm.initialize();
     ils_ctx.start_time = std::chrono::high_resolution_clock::now();

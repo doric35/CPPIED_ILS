@@ -13,9 +13,8 @@ std::vector<int> tsp_engine::lkh(Eigen::Ref<Eigen::MatrixXi> C,
     if (!warm_start.empty())
         write_initial_tour(warm_start);
 
-    std::filesystem::path config_path = ctx.config.at("WORKING_DIRECTORY");
-    std::filesystem::path config_name = config_path / (ctx.config.at("NAME") + ".par");
-    std::filesystem::path sol_path = config_path / (ctx.config.at("NAME") + ".sol");
+    std::filesystem::path config_name = file(".par");
+    std::filesystem::path sol_path = file(".sol");
     std::filesystem::remove(sol_path);          // prevent stale-read
 
     std::string lkh_cmd = ctx.config.at("LKH_EXECUTABLE") + " " + config_name.string();
@@ -30,14 +29,13 @@ std::vector<int> tsp_engine::lkh(Eigen::Ref<Eigen::MatrixXi> C,
 
 void tsp_engine::write_configuration(std::vector<int> &warm_start) {
     std::ofstream config_stream;
-    std::filesystem::path config_path = ctx.config.at("WORKING_DIRECTORY");
-    std::filesystem::path config_name = config_path / (ctx.config.at("NAME") + ".par");
+    std::filesystem::path config_name = file(".par");
     config_stream.open(config_name.string());
     if (!config_stream.is_open())
         throw std::runtime_error("Could not open LKH configuration file for writting.");
 
-    std::filesystem::path problem_name = config_path / (ctx.config.at("NAME") + ".tsp");
-    std::filesystem::path sol_name = config_path / (ctx.config.at("NAME") + ".sol");
+    std::filesystem::path problem_name = file(".tsp");
+    std::filesystem::path sol_name = file(".sol");
     config_stream << "PROBLEM_FILE = " << problem_name.string() << "\n";
     config_stream << "OUTPUT_TOUR_FILE = " << sol_name.string() << "\n";
     std::chrono::high_resolution_clock::time_point now = std::chrono::high_resolution_clock ::now();
@@ -48,7 +46,7 @@ void tsp_engine::write_configuration(std::vector<int> &warm_start) {
         throw timeout_error("Did not run LKH due to time out.\n");
     }
     if (!warm_start.empty()){
-        std::filesystem::path tour_name = config_path / (ctx.config.at("NAME") + ".tour");
+        std::filesystem::path tour_name = file(".tour");
         config_stream << "INITIAL_TOUR_FILE = " << tour_name.string() << "\n";
     }
     config_stream.close();
@@ -63,8 +61,7 @@ void tsp_engine::write_lkh_params(std::ofstream &out) {
 
 void tsp_engine::write_instance_file(Eigen::Ref<Eigen::MatrixXi> C) {
     std::ofstream problem_stream;
-    std::filesystem::path problem_path = ctx.config.at("WORKING_DIRECTORY");
-    std::filesystem::path config_name = problem_path / (ctx.config.at("NAME") + ".tsp");
+    std::filesystem::path config_name = file(".tsp");
     problem_stream.open(config_name.string());
 
     int dimension = static_cast<int>(C.rows());
@@ -105,8 +102,7 @@ void tsp_engine::write_data(Eigen::Ref<Eigen::MatrixXi> C,
 void tsp_engine::write_initial_tour(std::vector<int> &warm_start) {
     assert(!warm_start.empty());
     std::ofstream tour_stream;
-    std::filesystem::path config_path = ctx.config.at("WORKING_DIRECTORY");
-    std::filesystem::path tour_name = config_path / (ctx.config.at("NAME") + ".tour");
+    std::filesystem::path tour_name = file(".tour");
     tour_stream.open(tour_name.string());
     if (!tour_stream.is_open())
         throw std::runtime_error("Could not open LKH tour file for writting.");
@@ -126,8 +122,7 @@ void tsp_engine::write_initial_tour(std::vector<int> &warm_start) {
 
 void tsp_engine::read_solution(std::vector<int> &container) {
     std::ifstream tour_stream;
-    std::filesystem::path config_path = ctx.config.at("WORKING_DIRECTORY");
-    std::filesystem::path tour_name = config_path / (ctx.config.at("NAME") + ".sol");
+    std::filesystem::path tour_name = file(".sol");
     tour_stream.open(tour_name.string());
     if (!tour_stream.is_open())
         throw std::runtime_error("Could not open LKH tour file for reading.");

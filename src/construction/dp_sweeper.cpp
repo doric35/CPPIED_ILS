@@ -123,10 +123,14 @@ void DpSweeper::setInitialSolutionAlternateOrientations() {
 }
 
 void DpSweeper::solveTspReduction() {
+    auto trial = solution;
+    trial.cost = geometry.cost(trial);
     setInitialSolutionAlternateOrientations();
     solution.cost = geometry.cost(solution);
     neighborhood_tsp n(ctx, problem, solution);
     n.local_search();
+    if (trial.cost < solution.cost)
+        solution = trial;
 }
 
 std::pair<segment, double> DpSweeper::maximumSubarray(const segment &array) {

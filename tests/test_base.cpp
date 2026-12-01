@@ -31,7 +31,10 @@ TEST_F(cppied_context_fixture, CorrectConfiguration) {
               (std::filesystem::path(PROJECT_ROOT_DIR) / "include/metadata/lkh_parameters.txt")
                   .lexically_normal())
                         << "Invalid default LKH parameters file";
-    EXPECT_EQ(ctx.config.size(), 6) << "Invalid number of keys in configuration";
+    // SEED is optional and absent from the file: the context draws one and
+    // records it.
+    EXPECT_EQ(ctx.config.at("SEED"), std::to_string(ctx.seed)) << "Drawn seed not recorded";
+    EXPECT_EQ(ctx.config.size(), 7) << "Invalid number of keys in configuration";
 }
 
 TEST_F(cppied_context_fixture, DataStructureSizes) {

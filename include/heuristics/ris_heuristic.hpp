@@ -5,7 +5,8 @@
 
 class ris_heuristic{
 public:
-    ris_heuristic(int pSpacing, int size) : spacing(pSpacing), size(size), schedules(), rnd(), rng(rnd()){}
+    ris_heuristic(int pSpacing, int size, cppied_context& c) :
+        spacing(pSpacing), size(size), schedules(), ctx(c){}
     std::vector<int> solve_selection(GroupedIntervalSets& buckets);
     static int softmaxSample(std::vector<cost_t>& gains, std::mt19937& generator);
     static std::vector<double> setFlatScores(std::vector<cost_t> &gains);
@@ -14,7 +15,6 @@ public:
 
     static IntervalSet getCoverIntervals(const std::vector<int>& cover, GroupedIntervalSets& intervals);
 protected:
-
 private:
     std::vector<int> getSelection(GroupedIntervalSets& intervalSets);
 
@@ -31,9 +31,7 @@ private:
 
     //Member variables
     int spacing, size;
-
     GroupedIntervalSets schedules;
 
-    std::random_device rnd;
-    std::mt19937 rng;
+    cppied_context& ctx;
 };

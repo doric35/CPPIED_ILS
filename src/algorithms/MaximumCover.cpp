@@ -68,7 +68,7 @@ std::vector<int> MaximumCover::setRootCandidates(int i) {
 
 int MaximumCover::uniformChoice(const std::vector<int> &range) {
     int choice;
-    std::ranges::sample(range, &choice, 1, rng);
+    std::ranges::sample(range, &choice, 1, ctx.rng);
     return choice;
 }
 

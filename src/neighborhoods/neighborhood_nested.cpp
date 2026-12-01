@@ -22,9 +22,9 @@ void neighborhood_nested::setRemovalGains() {
 }
 
 OneTwoReallocationMove neighborhood_nested::getRandomMove() {
-    randomMoveIndex = ris_heuristic::softmaxSample(removalGains, rng);
+    randomMoveIndex = ris_heuristic::softmaxSample(removalGains, ctx.rng);
     randomMoveIndex++;
-    RandomOneTwoReallocation random_allocation(problem, coverage, geometry, trial, randomMoveIndex);
+    RandomOneTwoReallocation random_allocation(ctx, problem, coverage, geometry, trial, randomMoveIndex);
     OneTwoReallocationMove move = random_allocation.solve();
     return move;
 }

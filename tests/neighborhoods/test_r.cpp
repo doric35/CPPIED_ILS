@@ -824,8 +824,8 @@ TEST_F(neighborhood_r_staged_fixture, InitializeGurobiEnvironmentSetsParameters)
     EXPECT_EQ(n->env->get(GRB_IntParam_OutputFlag), 0);
     EXPECT_EQ(n->env->get(GRB_IntParam_LogToConsole), 0);
     EXPECT_EQ(n->env->get(GRB_IntParam_ThreadLimit), 1);
-    std::filesystem::path expected = std::filesystem::path(ctx.config.at("WORKING_DIRECTORY")) / "reallocation.log";
-    EXPECT_EQ(n->env->get(GRB_StringParam_LogFile), expected.string());
+    // The reallocation model writes no log file.
+    EXPECT_EQ(n->env->get(GRB_StringParam_LogFile), "");
 }
 
 TEST_F(neighborhood_r_staged_fixture, InitializeGurobiModelCreatesEmptyModel) {

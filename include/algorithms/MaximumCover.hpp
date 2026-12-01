@@ -6,13 +6,13 @@ class MaximumCover {
 private:
     int minSpacing;
 
-    std::random_device device;
     std::uniform_real_distribution<> d{0.0, 1.0};
-    std::mt19937 rng;
 
     const std::vector<cost_t>& costs;
     std::vector<cost_t> stateValues;
     std::vector<int> solution;
+
+    cppied_context& ctx;
 
     void resetData();
 
@@ -30,9 +30,9 @@ protected:
 
 public:
     //----Constructors & Destructors----
-    MaximumCover(const std::vector<cost_t>& costs, int spacing) :
+    MaximumCover(const std::vector<cost_t>& costs, int spacing, cppied_context& c) :
         minSpacing(std::min(spacing, static_cast<int>(costs.size()))),
-        device(), rng(device()), costs(costs),
+        ctx(c), costs(costs),
         stateValues(costs.size(), cost_t{0,0}),
         solution(){
         minSpacing = std::max(minSpacing, 1);

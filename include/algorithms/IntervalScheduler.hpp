@@ -8,15 +8,15 @@ class IntervalScheduler {
 private:
     int nIntervals;
 
-    std::random_device device;
     std::uniform_real_distribution<> d{0.0, 1.0};
-    std::mt19937 rng;
 
     std::vector<cost_t> stateCosts;
     std::vector<int> statePredecessors;
     IntervalSet solution;
 
     const IntervalSet& intervals;
+
+    cppied_context& ctx;
 
     void forwardPass();
     void backwardPass();
@@ -36,12 +36,13 @@ protected:
 
 public:
     //----Constructors & Destructors----
-    explicit IntervalScheduler(const IntervalSet& intervals) :
+    explicit IntervalScheduler(const IntervalSet& intervals,
+                               cppied_context& c) :
         intervals(intervals),
         nIntervals(static_cast<int>(intervals.size())),
         stateCosts(nIntervals, cost_t{0,0}),
         statePredecessors(nIntervals, -1),
-        solution(), device(), rng(device()){}
+        solution(), ctx(c){}
 
     ~IntervalScheduler() = default;
 

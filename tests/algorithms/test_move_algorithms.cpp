@@ -680,7 +680,7 @@ TEST_F(pair_insertion_fixture, RandomOneTwoPairedCandidatesAreNeverDominated) {
         for (int i = 1; i < static_cast<int>(p.size()); ++i)
             for (int d = 0; d < 5; ++d) {
                 cppied_solution s = make(p);
-                OneTwoReallocationMove mv = RandomOneTwoReallocation(P, c, g, s, i).solve();
+                OneTwoReallocationMove mv = RandomOneTwoReallocation(ctx, P, c, g, s, i).solve();
                 if (!path_engine::is_node(mv.replacements[1].source)) continue;
                 ++paired;
                 EXPECT_GT(mv.gain, (cost_t{MIN_INT, MIN_INT}))
@@ -803,13 +803,23 @@ TEST_F(reallocation_fixture, MaximumOneTwoReallocationContract) {
 // for nested (RandomOneTwoReallocation).
 class unitary_reallocation_fixture : public reallocation_fixture {
 protected:
+    // RandomOneTwoReallocation draws from the context generator: it takes the
+    // context as first argument, unlike MaximumOneTwoReallocation.
+    template<typename Algorithm>
+    Algorithm build(cppied_solution& s, int i) {
+        if constexpr (std::is_same_v<Algorithm, RandomOneTwoReallocation>)
+            return Algorithm(ctx, P, c, g, s, i);
+        else
+            return Algorithm(P, c, g, s, i);
+    }
+
     template<typename Algorithm>
     // bound: the insertion cost bound; none means the removal gain of path[i].
     void checkUnitary(std::optional<cost_t> bound, const char* who, int& unitary, int& dominated) {
         for (const auto& p : inputs())
             for (int i = 1; i < static_cast<int>(p.size()); ++i) {
                 cppied_solution s = make(p);
-                OneTwoReallocationMove mv = Algorithm(P, c, g, s, i).solve();
+                OneTwoReallocationMove mv = build<Algorithm>(s, i).solve();
                 if (!path_engine::is_node(mv.replacements[0].source) || path_engine::is_node(mv.replacements[1].source))
                     continue;
                 ++unitary;
@@ -869,7 +879,7 @@ TEST_F(reallocation_fixture, RandomOneTwoReallocationContract) {
             for (int d = 0; d < 10; ++d) {
                 cppied_solution s = make(p);
                 const cppied_solution before = s;
-                OneTwoReallocationMove mv = RandomOneTwoReallocation(P, c, g, s, i).solve();
+                OneTwoReallocationMove mv = RandomOneTwoReallocation(ctx, P, c, g, s, i).solve();
                 expectUnchanged(before, s, "RandomOneTwoReallocation");
                 checkOneTwo(p, i, mv, "RandomOneTwoReallocation", cost_t{MIN_INT + 1, MIN_INT});
                 ++draws;

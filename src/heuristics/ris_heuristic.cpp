@@ -33,7 +33,7 @@ IntervalSet ris_heuristic::getOptimalSchedule(const GroupedIntervalSets &interva
 
 std::vector<int> ris_heuristic::getCoverSolution(GroupedIntervalSets &intervals) const {
     auto gains = intervals.getGroupWiseValues();
-    MaximumCover solver(gains, static_cast<int>(spacing));
+    MaximumCover solver(gains, static_cast<int>(spacing), ctx);
     solver.solve();
     return solver.getSolution();
 }
@@ -55,7 +55,7 @@ GroupedIntervalSets ris_heuristic::getRowsOptimalSchedule(const GroupedIntervalS
 }
 
 IntervalSet ris_heuristic::getRowOptimalSchedule(const IntervalSet& intervals) const{
-    IntervalScheduler solver(intervals);
+    IntervalScheduler solver(intervals, ctx);
     solver.solve();
     return solver.getSolution();
 }
@@ -71,7 +71,7 @@ std::vector<int> ris_heuristic::getSegmentSelection() {
 
 int ris_heuristic::softmaxSample() {
     auto gains = schedules.getGroupWiseValues();
-    return softmaxSample(gains, rng);
+    return softmaxSample(gains, ctx.rng);
 }
 
 std::vector<double> ris_heuristic::setFlatScores(std::vector<cost_t> &gains) {

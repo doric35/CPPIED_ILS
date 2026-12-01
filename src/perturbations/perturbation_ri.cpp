@@ -23,7 +23,7 @@ std::vector<double> perturbation_ri::getCandidateWeights() {
 double perturbation_ri::sampleCandidateWeight(int u) {
     segment dummy = {u, path_engine::NULL_NODE};
     double oc = coverage.over_coverage(solution, dummy);
-    double w = dist(rng);
+    double w = dist(ctx.rng);
     return std::log(w) / (oc + EPSILON);
 }
 
@@ -53,7 +53,7 @@ void perturbation_ri::setCandidateSampling(const std::vector<int> &partiallySort
 }
 
 void perturbation_ri::insertCandidates() {
-    std::shuffle(insertionSample.begin(), insertionSample.end(), rng);
+    std::shuffle(insertionSample.begin(), insertionSample.end(), ctx.rng);
     for (auto s : insertionSample)
         insertCandidate(s);
 }

@@ -55,17 +55,15 @@ protected:
 
     static constexpr const char* scratch_dir =
             PROJECT_SOURCE_DIR "/tests/scratch";
-    static constexpr const char* instance_name = "test_configuration_123";
-
-    // Helpers to get canonical file paths matching ctx.config
+    // LKH files are named after ctx.run_id (NAME + seed + pid), not NAME.
     [[nodiscard]] std::filesystem::path tsp_file()  const {
-        return std::filesystem::path(scratch_dir) / (std::string(instance_name) + ".tsp");
+        return std::filesystem::path(scratch_dir) / (ctx.run_id + ".tsp");
     }
     [[nodiscard]] std::filesystem::path tour_file() const {
-        return std::filesystem::path(scratch_dir) / (std::string(instance_name) + ".tour");
+        return std::filesystem::path(scratch_dir) / (ctx.run_id + ".tour");
     }
     [[nodiscard]] std::filesystem::path sol_file()  const {
-        return std::filesystem::path(scratch_dir) / (std::string(instance_name) + ".sol");
+        return std::filesystem::path(scratch_dir) / (ctx.run_id + ".sol");
     }
 
     void SetUp() override{

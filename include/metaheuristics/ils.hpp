@@ -16,7 +16,7 @@ class ils : public cppied_method_base{
 public:
     ils(cppied_context& c, cppied_instance& i) :
         cppied_method_base(c, i), ls(c, i), L(), incumbent(),
-        factory(std::bitset<11>(reverse_string(ctx.config["ALGORITHM_CONFIG"].substr(1)))){}
+        factory(std::bitset<11>(reverse_string(ctx.config["ALGORITHM_CONFIG"].substr(1))), c){}
     void initialize() override {}
     void terminate() override {}
     void d_solve(cppied_solution& pSolution) override;
@@ -26,13 +26,13 @@ public:
     template<class T>
     T* uniform_sample(const std::vector<std::unique_ptr<T>>& candidates){
         std::uniform_int_distribution<> d(0, int(candidates.size())-1);
-        int k = d(rng);
+        int k = d(ctx.rng);
         return candidates[k].get();
     };
     
 protected:
     vnd ls;
-    luby                                       L;
+    luby L;
     int iterations = 1;
     cppied_solution incumbent;
 

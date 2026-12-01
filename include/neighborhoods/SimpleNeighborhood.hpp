@@ -32,7 +32,9 @@ protected:
         pruneNonImprovingMoves(candidates);
         splitMoves(candidates);
         GroupedIntervalSets collection = constructIntervalSets(candidates);
-        ris_heuristic selection_heuristic(spacingConstraint*problem.max_range,static_cast<int>(candidatesMoves.size()));
+        ris_heuristic selection_heuristic(spacingConstraint*problem.max_range,
+                                          static_cast<int>(candidatesMoves.size()),
+                                          ctx);
         return selection_heuristic.solve_selection(collection);
     }
     void pruneNonImprovingMoves(std::vector<int>& candidates){

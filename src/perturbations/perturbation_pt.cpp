@@ -15,7 +15,7 @@ void perturbation_pt::d_perturbate() {
 std::vector<int> perturbation_pt::sampleCandidates(){
     auto indices = std::views::iota(1, static_cast<int>(solution.path.size()));
     std::vector<int> candidates(indices.begin(), indices.end());
-    std::shuffle(candidates.begin(), candidates.end(), rng);
+    std::shuffle(candidates.begin(), candidates.end(), ctx.rng);
     std::vector<int> sampling(candidates.begin(), candidates.begin() + static_cast<int>(K));
     std::sort(sampling.begin(), sampling.end());
     return sampling;
@@ -98,7 +98,7 @@ direction perturbation_pt::getReplacementDirection(const std::vector<segment> &n
     cost_t reversed_cost = geometry.dist(new_sol.back(), geometry.flip_segment(replacementSet.front()));
     if (insertion_cost == reversed_cost){
         std::uniform_int_distribution<> d(0,1);
-        int flip = d(rng);
+        int flip = d(ctx.rng);
         if (flip)
             dir = flip_direction(dir);
     } else if (reversed_cost < insertion_cost)

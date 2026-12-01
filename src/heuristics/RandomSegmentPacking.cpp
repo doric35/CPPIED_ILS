@@ -4,7 +4,7 @@ std::vector<int> RandomSegmentPacking::solve() {
     packing.items.clear();
     packing.mask = Eigen::VectorXi(instance.req.size());
     packing.mask.setZero();
-    std::shuffle(candidates.begin(), candidates.end(), rng);
+    std::shuffle(candidates.begin(), candidates.end(), ctx.rng);
     packShuffledCandidates();
     return packing.items;
 }

@@ -17,17 +17,15 @@ protected:
     path_engine&     geometry;
     cppied_solution& solution;
     std::vector<int> candidates;
-
-    std::random_device rnd;
-    std::mt19937 rng;
+    cppied_context& ctx;
 
     void packShuffledCandidates();
 
 public:
     RandomSegmentPacking(cppied_instance& instance, coverage_engine& coverage, path_engine& geometry,
-                         cppied_solution& solution, std::vector<int>& candidates) : packing(), instance(instance),
+                         cppied_solution& solution, std::vector<int>& candidates, cppied_context& c) : packing(), instance(instance),
                          coverage(coverage), geometry(geometry), solution(solution), candidates(candidates),
-                         rnd(), rng(rnd()){}
+                         ctx(c){}
 
     std::vector<int> solve();
 };

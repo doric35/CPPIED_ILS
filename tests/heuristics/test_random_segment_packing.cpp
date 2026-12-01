@@ -32,7 +32,7 @@ protected:
     }
 
     std::vector<int> solve(std::vector<int> candidates) {
-        RandomSegmentPacking packing(P, method_instance.coverage, method_instance.geometry, sol, candidates);
+        RandomSegmentPacking packing(P, method_instance.coverage, method_instance.geometry, sol, candidates, ctx);
         return packing.solve();
     }
 
@@ -97,7 +97,7 @@ TEST_F(random_segment_packing_fixture, SolveKeepsAllDisjointCandidates) {
 // Repeated solve() calls on the same object do not accumulate items.
 TEST_F(random_segment_packing_fixture, RepeatedSolveDoesNotAccumulate) {
     std::vector<int> candidates = {1, 2, 3, 4, 5, 6, 7, 8};
-    RandomSegmentPacking packing(P, method_instance.coverage, method_instance.geometry, sol, candidates);
+    RandomSegmentPacking packing(P, method_instance.coverage, method_instance.geometry, sol, candidates, ctx);
     auto first = packing.solve();
     auto second = packing.solve();
     expectValidPacking(candidates, first);

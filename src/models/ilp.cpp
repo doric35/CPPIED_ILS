@@ -6,10 +6,10 @@ void ilp::d_solve(cppied_solution &pSolution) {
     auto log_item = ctx.config.find("WORKING_DIRECTORY");
     if (log_item != ctx.config.end()){
         std::filesystem::path log_path = log_item->second;
-        log_path = log_path / "modeling.log";
+        log_path = log_path / (ctx.run_id + "_modeling.log");
         modeling_env.set("LogFile", log_path);
     } else
-        modeling_env.set("LogFile", "modeling.log");
+        modeling_env.set("LogFile", ctx.run_id + "_modeling.log");
     modeling_env.set(GRB_IntParam_OutputFlag, 0);
     modeling_env.set(GRB_IntParam_LogToConsole, 0);
     modeling_env.set(GRB_IntParam_ThreadLimit, 1);

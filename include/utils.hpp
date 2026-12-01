@@ -30,6 +30,9 @@
 #include <iomanip>
 #include <compare>
 #include <algorithm>
+#include <charconv>
+#include <array>
+#include <unistd.h>
 
 constexpr int MIN_INT = std::numeric_limits<int>::min();
 constexpr int MAX_INT = std::numeric_limits<int>::max();
@@ -161,6 +164,16 @@ inline std::string trim_space(std::string& s){
         return !std::isspace(ch);
     }).base(), s.end());
     return s;
+}
+
+inline bool isUnsignedInt(const std::string& s){
+    bool is_unsigned = false;
+    if (!s.empty()){
+        unsigned int val;
+        auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), val);
+        is_unsigned = ec == std::errc() && ptr == s.data() + s.size();
+    }
+    return is_unsigned;
 }
 
 enum class VerboseFlag {

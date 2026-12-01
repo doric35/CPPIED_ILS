@@ -868,7 +868,7 @@ TEST_F(neighborhood_gtsp_replacement_fixture, TransformOriginalAlternativeKeepsS
 TEST_F(neighborhood_gtsp_e2e_fixture, LkhReturnsFallbackWhenLkhProcessFails) {
     // Write a stale .sol with 999 nodes (far larger than any graph in this test)
     std::filesystem::path sol_path =
-        std::filesystem::path(scratch_dir) / (ctx.config.at("NAME") + ".sol");
+        std::filesystem::path(scratch_dir) / (ctx.run_id + ".sol");
     {
         std::ofstream f(sol_path);
         f << "NAME : stale\nTYPE : TOUR\nDIMENSION : 999\nTOUR_SECTION\n";

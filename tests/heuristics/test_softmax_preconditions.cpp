@@ -239,7 +239,7 @@ TEST_F(softmax_precondition_fixture, RandomOneTwoCandidateGainsAreNonNegative) {
             cppied_solution s = make(p);
             capturing_random_reallocation::raw.clear();
             capturing_random_reallocation::sampled.clear();
-            capturing_random_reallocation(P, c, g, s, i).solve();
+            capturing_random_reallocation(ctx, P, c, g, s, i).solve();
             const auto& raw = capturing_random_reallocation::raw;
             for (const cost_t& gain : raw) corrected += !nonNegative(gain);
             // The correction keeps the order of the candidates.
@@ -266,7 +266,7 @@ class negative_gains_correction_fixture : public softmax_precondition_fixture {
 protected:
     std::vector<cost_t> correct(std::vector<cost_t> gains) {
         cppied_solution s = make(inputs()[0]);
-        capturing_random_reallocation alg(P, c, g, s, 1);
+        capturing_random_reallocation alg(ctx, P, c, g, s, 1);
         alg.applyNegativeGainsCorrection(gains);
         return gains;
     }
@@ -411,7 +411,7 @@ TEST_F(no_sentinel_fixture, RandomOneTwoCandidateGains) {
             cppied_solution s = make(p);
             capturing_random_reallocation::raw.clear();
             capturing_random_reallocation::sampled.clear();
-            capturing_random_reallocation(P, c, g, s, i).solve();
+            capturing_random_reallocation(ctx, P, c, g, s, i).solve();
             sampled += static_cast<int>(capturing_random_reallocation::sampled.size());
             EXPECT_EQ(countSentinels(capturing_random_reallocation::raw), 0)
                 << "dominated candidate when reallocating path[" << i << "] = " << segStr(p[i]);
@@ -427,7 +427,7 @@ TEST_F(no_sentinel_fixture, RandomOneTwoCandidatesAreScoredReplacements) {
     for (const auto& p : inputs())
         for (int i = 1; i < static_cast<int>(p.size()); ++i) {
             cppied_solution s = make(p);
-            OneTwoReallocationMove mv = RandomOneTwoReallocation(P, c, g, s, i).solve();
+            OneTwoReallocationMove mv = RandomOneTwoReallocation(ctx, P, c, g, s, i).solve();
             if (!path_engine::is_node(mv.replacements[0].source)) continue;   // direct removal, no sampling
             EXPECT_FALSE(isSentinel(mv.gain)) << "drawn move " << segStr(mv.replacements[0]) << " + "
                                               << segStr(mv.replacements[1]) << " is dominated";

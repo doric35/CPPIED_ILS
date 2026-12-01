@@ -8,15 +8,27 @@ struct cppied_context {
     std::vector<std::string> csv_log;
     int max_time;
     std::chrono::high_resolution_clock::time_point start_time, end_time;
+    unsigned seed;
+    std::mt19937 rng;
+    // Unique stem for the per-run files written in WORKING_DIRECTORY (LKH
+    // .par/.tsp/.tour/.sol): NAME + seed + process id, so concurrent runs of
+    // the same configuration never share a file.
+    std::string run_id;
 
-    cppied_context(std::unordered_map<std::string, std::string> p_config)
-            : config(std::move(p_config)), lkh_params(), max_time(0)
+    explicit cppied_context(std::unordered_map<std::string, std::string> p_config)
+            : config(std::move(p_config)), lkh_params(), max_time(0), seed(0), rng(seed)
     {
         max_time = std::stoi(config["TIME"]);
+        set_random_seed();
+        set_run_id();
         set_lkh_params();
     }
 
 protected:
+    void set_run_id(){
+        const std::string name = config.contains("NAME") ? config.at("NAME") : "cppied";
+        run_id = name + "_s" + std::to_string(seed) + "_p" + std::to_string(::getpid());
+    }
     void set_lkh_params(){
         if (!config.contains("LKH_PARAMETERS")) {
             std::filesystem::path root(PROJECT_ROOT_DIR);
@@ -30,6 +42,20 @@ protected:
                 << config.at("LKH_PARAMETERS") << std::endl;
             throw;
         }
+    }
+    void set_random_seed(){
+        if (config.contains("SEED")) {
+            if (!isUnsignedInt(config.at("SEED")))
+            {
+                std::string err = "Invalid seed passed as an argument. Must be encoded into an unsigned int.";
+                throw std::invalid_argument(err);
+            }
+            seed = std::stoul(config.at("SEED"));
+        } else {
+            seed = std::random_device()();
+            config["SEED"] = std::to_string(seed);
+        }
+        rng.seed(seed);
     }
 };
 

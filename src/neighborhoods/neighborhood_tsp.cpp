@@ -91,7 +91,7 @@ int neighborhood_tsp::getSplitIndex(const segment& s) {
     int min_cut = 0;
     int max_cut = std::max(0, cost.length - 1);
     std::uniform_int_distribution<> d(min_cut, max_cut);
-    int index = d(rng);
+    int index = d(ctx.rng);
     return index;
 }
 

@@ -7,7 +7,7 @@ void RandomOneTwoReallocation::setIncumbentMove() {
         for (auto &c: candidates)
             gains.push_back(c.gain);
         applyNegativeGainsCorrection(gains);
-        int i = ris_heuristic::softmaxSample(gains, rng);
+        int i = ris_heuristic::softmaxSample(gains, ctx.rng);
         incumbent = candidates[i];
         correctIncumbentIndexInsertion();
     }

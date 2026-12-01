@@ -1,7 +1,7 @@
 #include "../../include/heuristics/RandomKeyPacking.hpp"
 
 std::vector<Packing> RandomKeyPacking::solve() {
-    std::shuffle(collection.begin(), collection.end(), rng);
+    std::shuffle(collection.begin(), collection.end(), ctx.rng);
     for (auto& k : collection)
         findPacking(k);
 

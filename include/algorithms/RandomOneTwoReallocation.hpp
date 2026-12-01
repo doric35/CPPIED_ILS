@@ -5,8 +5,7 @@
 
 class RandomOneTwoReallocation : public MaximumOneTwoReallocation{
 private:
-    std::random_device rd;
-    std::mt19937 rng;
+    cppied_context& ctx;
 
 protected:
     void setIncumbentMove() override;
@@ -15,9 +14,9 @@ protected:
 public:
     //----Constructors & Destructors----
     template<typename... Args>
-    RandomOneTwoReallocation(Args&&... args) :
+    RandomOneTwoReallocation(cppied_context& c, Args&&... args) :
         MaximumOneTwoReallocation(std::forward<Args>(args)...),
-        rd(), rng(rd()){
+        ctx(c){
             insertionCostBound = cost_t{MAX_INT, MAX_INT};
             insertionAlgorithm.setBound(insertionCostBound);
         }

@@ -46,7 +46,7 @@ void restart_backtrack::sample(cppied_solution &pSol) {
     std::uniform_real_distribution<> d(0.0,1.0);
 
     for (int i=1; i< pSol.path.size(); i++)
-        weights.emplace_back(i, d(rng));
+        weights.emplace_back(i, d(ctx.rng));
 
     auto cmp = [](
             const std::pair<int, double>& a, const std::pair<int, double>& b){

@@ -73,7 +73,7 @@ void neighborhood_r::setSelectReallocations() {
 
     std::vector<cost_t> cumulative_gains{pair_gain, impairs_gain};
 
-    int s = ris_heuristic::softmaxSample(cumulative_gains, rng);
+    int s = ris_heuristic::softmaxSample(cumulative_gains, ctx.rng);
 
     reallocationSelection.clear();
 
@@ -90,13 +90,8 @@ std::vector<cost_t> neighborhood_r::getRemovalGains() {
 
 void neighborhood_r::initializeGurobiEnvironment() {
     env = new GRBEnv(true);
-    auto log_item = ctx.config.find("WORKING_DIRECTORY");
-    if (log_item != ctx.config.end()){
-        std::filesystem::path log_path = log_item->second;
-        log_path = log_path / "reallocation.log";
-        env->set("LogFile", log_path);
-    } else
-        env->set("LogFile", "reallocation.log");
+    // No log file: the reallocation model is solved many times per ILS run.
+    env->set(GRB_StringParam_LogFile, "");
     env->set(GRB_IntParam_OutputFlag, 0);
     env->set(GRB_IntParam_LogToConsole, 0);
     env->set(GRB_IntParam_ThreadLimit, 1);

@@ -36,16 +36,15 @@ class RandomKeyPacking {
 private:
     std::vector<Packing> packing;
     std::vector<Key>& collection;
+    cppied_context& ctx;
 
-    std::random_device rnd;
-    std::mt19937 rng;
 protected:
     void findPacking(const Key& key);
     void addNewPacking(const Key& key);
 
 public:
     //----Constructors & Destructors----
-    RandomKeyPacking(std::vector<Key>& collection) : packing(), collection(collection), rnd(), rng(rnd()) {}
+    RandomKeyPacking(std::vector<Key>& collection, cppied_context& c) : packing(), collection(collection), ctx(c) {}
 
     ~RandomKeyPacking() = default;
 

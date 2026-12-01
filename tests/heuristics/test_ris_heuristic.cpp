@@ -4,6 +4,7 @@
 #include <cmath>
 #include <functional>
 #include "../../include/heuristics/ris_heuristic.hpp"
+#include "../test_context.hpp"
 
 // ============================================================================
 // ris_heuristic unit tests
@@ -65,7 +66,7 @@ struct ris_harness {
     using interval_fn_t = std::function<void(const std::vector<int>&, IntervalSet&)>;
 
     ris_harness(int spacing, int size, splitter_t splitter, filter_t filter, interval_fn_t interval_fn) :
-        h(spacing, size), size(size), splitter(std::move(splitter)),
+        h(spacing, size, shared_test_context()), size(size), splitter(std::move(splitter)),
         filter(std::move(filter)), interval_fn(std::move(interval_fn)){}
 
     std::vector<int> solve_selection() {

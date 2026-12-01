@@ -61,30 +61,29 @@ public:
                                         cppied_instance&,
                                         cppied_solution&);
     using TFactory = std::vector<std::function<TMakePtr>>;
-    Pool() : Ts(), selection(), rd(), rng(rd()), dist(){}
-    Pool(TFactory pTs) : Ts(std::move(pTs)), selection(Ts.size()), rd(), rng(rd()), dist(0, std::max(0,static_cast<int>(Ts.size())-1)){
-        std::iota(selection.begin(), selection.end(), 0);
+    Pool(cppied_context& c) : Ts(), ctx(c), dist(){}
+    Pool(TFactory pTs, cppied_context& c) :
+        Ts(std::move(pTs)),
+        dist(0, std::max(0,static_cast<int>(Ts.size())-1)),
+        ctx(c){
     }
 
     void push(const std::function<TMakePtr>& item_type){
         Ts.push_back(item_type);
-        selection.push_back(selection.size());
         dist = std::uniform_int_distribution<>(0, std::max(0,static_cast<int>(Ts.size())-1));
     }
 
     std::function<TMakePtr> select(){
-        int i = dist(rng);
+        int i = dist(ctx.rng);
         return Ts[i];
     }
 
     [[nodiscard]] bool empty() const{ return Ts.empty(); }
 private:
     TFactory Ts;
-    std::vector<int> selection;
 
-    std::random_device rd;
     std::uniform_int_distribution<> dist;
-    std::mt19937 rng;
+    cppied_context& ctx;
 };
 
 template<typename T>
@@ -204,7 +203,7 @@ public:
 
     Pool<perturbation> perturbationFactory;
 
-    PerturbationFactory(configuration config) : perturbationFactory() {
+    PerturbationFactory(configuration config, cppied_context& c) : perturbationFactory(c){
         if (config[typeBit(PerturbationType::RANDOM_INSERTION)])
             perturbationFactory.push([](cppied_context& c, cppied_instance& i, cppied_solution& s){
                 return std::make_unique<perturbation_ri>(c, i, s); });
@@ -235,7 +234,7 @@ public:
 
     Pool<Restart> restartFactory;
 
-    RestartFactory(configuration config) : restartFactory() {
+    RestartFactory(configuration config, cppied_context& c) : restartFactory(c) {
         if (config[typeBit(RestartType::BACKTRACK)])
             restartFactory.push([](cppied_context& c, cppied_instance& i, cppied_solution& s){
                 return std::make_unique<restart_backtrack>(c, i, s); });
@@ -259,10 +258,10 @@ public:
     using TFactory = std::vector<std::unique_ptr<T>()>;
 
     //----Constructors & Destructors----
-    HeuristicFactory(configuration config) :
+    HeuristicFactory(configuration config, cppied_context& c) :
         localSearchFactory(slice<7>(config, 0)),
-        perturbationFactory(slice<3>(config, 7)),
-        restartFactory(slice<1>(config, 10)){
+        perturbationFactory(slice<3>(config, 7), c),
+        restartFactory(slice<1>(config, 10), c){
     }
     virtual ~HeuristicFactory() = default;
 

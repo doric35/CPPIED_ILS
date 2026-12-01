@@ -2,7 +2,7 @@
 
 void neighborhood_n12::splitMoves(std::vector<int> &candidates) {
     std::vector<Key>     packing_keys = constructPackingKeys(candidates);
-    RandomKeyPacking     heuristic(packing_keys);
+    RandomKeyPacking     heuristic(packing_keys, ctx);
     std::vector<Packing> packing = heuristic.solve();
     splitPackings(candidates, packing);
     splitHorizontalVerticalMoves(candidates);

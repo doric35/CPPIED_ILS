@@ -3,6 +3,7 @@
 #include "include/solver_factory.hpp"
 #include "include/metaheuristics/ils.hpp"
 #include "include/models/ilp.hpp"
+#include "include/engines/tsp_engine.hpp"
 
 REGISTER_SOLVER("ILS", ils)
 REGISTER_SOLVER("GUROBI", ilp)
@@ -34,7 +35,7 @@ protected:
         if (!solver)
             throw std::runtime_error("Solver creation failed for: " + configuration.at("SOLVER"));
     }
-    void set_debug_callbacks(){
+    void set_debug_callbacks() const{
         if (!flags.count(VerboseFlag::DEBUG))
             return;
         CPPIEDCallbacks cb{};
@@ -75,6 +76,7 @@ void print_run_information(const RunConfiguration& runConfiguration){
     std::cout << "Name : " << runConfiguration.configuration.at("NAME") << std::endl;
     std::cout << "Algorithm configuration : " << runConfiguration.configuration.at("ALGORITHM_CONFIG") << std::endl;
     std::cout << "Solver : " << runConfiguration.configuration.at("SOLVER") << std::endl;
+    std::cout << "Random seed : " << runConfiguration.context.seed << std::endl;
     std::cout << "------------------------------" << std::endl;
 }
 
@@ -147,7 +149,7 @@ cppied_instance get_instance(const std::unordered_map<std::string, std::string>&
     if (seabed.rows() != req_coverage.rows() || seabed.cols() != req_coverage.cols())
         throw std::runtime_error("Seabed and required coverage dimensions mismatch.");
 
-    return cppied_instance(seabed, pod, req_coverage);
+    return {seabed, pod, req_coverage};
 }
 
 std::unique_ptr<RunConfiguration> get_run_configuration(const std::filesystem::path& filename){
@@ -168,14 +170,18 @@ int main(int argc, char* argv[]) {
     print_global_information();
     if (!isValidArguments(argc, argv)) return 1;
     std::unique_ptr<RunConfiguration> run_config;
+    int status = 0;
     try {
         run_config = get_run_configuration(std::filesystem::path(argv[1]));
+        print_run_information(*run_config);
+        run_config->solver->solve(run_config->solution);
+        post_solve_information(*run_config);
     } catch (std::exception& e){
         std::cerr << "[ERROR] : " << e.what() << std::endl;
-        return 1;
+        status = 1;
     }
-    print_run_information(*run_config);
-    run_config->solver->solve(run_config->solution);
-    post_solve_information(*run_config);
-    return 0;
+    // Remove this run's LKH files, also after a failed solve.
+    if (run_config)
+        tsp_engine::remove_files(run_config->context);
+    return status;
 }

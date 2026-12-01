@@ -74,7 +74,7 @@ bool IntervalScheduler::isPredecessorEquivalent(IntervalSet::const_iterator itIn
 
 int IntervalScheduler::randomBackwardControl(IntervalSet::const_iterator itInterval) {
     std::size_t i = std::distance(intervals.begin(), itInterval);
-    if (d(rng) < 0.5){
+    if (d(ctx.rng) < 0.5){
         solution.push(*itInterval);
         return statePredecessors[i];
     }

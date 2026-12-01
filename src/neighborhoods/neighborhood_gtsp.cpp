@@ -68,7 +68,7 @@ std::vector<int> neighborhood_gtsp::selectClusters() {
     std::erase_if(selection, null_gain);
 
     RandomSegmentPacking selection_heuristic(
-        problem, coverage, geometry, trial, selection
+        problem, coverage, geometry, trial, selection, ctx
     );
 
     return selection_heuristic.solve();

@@ -13,7 +13,8 @@
 //     - writes every "KEY = VALUE" pair of ctx.lkh_params.
 //   tsp_engine::write_configuration
 //     - writes PROBLEM_FILE, OUTPUT_TOUR_FILE, the LKH parameters and, with a
-//       warm start, INITIAL_TOUR_FILE into WORKING_DIRECTORY/NAME.par.
+//       warm start, INITIAL_TOUR_FILE into WORKING_DIRECTORY/<run_id>.par,
+//       run_id = NAME_s<SEED>_p<pid> (unique per concurrent run).
 // ============================================================================
 
 namespace {
@@ -90,12 +91,63 @@ TEST_F(lkh_params_fixture, TestConfigurationGetsDefaultParameters) {
     EXPECT_EQ(ctx.lkh_params, previous_hard_coded_params);
 }
 
-// RunConfiguration (main.cpp) and the tests copy contexts.
-TEST_F(lkh_params_fixture, CopiedContextKeepsParameters) {
+// RunConfiguration (main.cpp) copies the context: the copy keeps the LKH
+// parameters, the seed and the generator state.
+TEST_F(lkh_params_fixture, CopiedContextKeepsParametersAndGenerator) {
     cppied_context ctx(base_config());
+    ctx.rng.discard(5);
     cppied_context copy = ctx;
     EXPECT_EQ(copy.lkh_params, ctx.lkh_params);
     EXPECT_EQ(copy.config.at("LKH_PARAMETERS"), ctx.config.at("LKH_PARAMETERS"));
+    EXPECT_EQ(copy.seed, ctx.seed);
+    for (int k = 0; k < 10; ++k)
+        EXPECT_EQ(copy.rng(), ctx.rng());
+}
+
+// ---------------------------------------------------------------------------
+// cppied_context — SEED
+// ---------------------------------------------------------------------------
+
+TEST_F(lkh_params_fixture, SeedFromConfigurationIsUsed) {
+    config_t config = base_config();
+    config["SEED"] = "42";
+    cppied_context ctx(config);
+    EXPECT_EQ(ctx.seed, 42u);
+    std::mt19937 expected(42u);
+    for (int k = 0; k < 10; ++k)
+        EXPECT_EQ(ctx.rng(), expected());
+}
+
+TEST_F(lkh_params_fixture, SameSeedGivesSameStream) {
+    config_t config = base_config();
+    config["SEED"] = "1234";
+    cppied_context a(config), b(config);
+    for (int k = 0; k < 100; ++k)
+        EXPECT_EQ(a.rng(), b.rng());
+}
+
+// Without SEED, the drawn seed is written back so the run can be reproduced.
+TEST_F(lkh_params_fixture, MissingSeedIsDrawnAndRecorded) {
+    cppied_context ctx(base_config());
+    ASSERT_TRUE(ctx.config.contains("SEED"));
+    EXPECT_EQ(ctx.config.at("SEED"), std::to_string(ctx.seed));
+    std::mt19937 expected(ctx.seed);
+    for (int k = 0; k < 10; ++k)
+        EXPECT_EQ(ctx.rng(), expected());
+}
+
+TEST_F(lkh_params_fixture, InvalidSeedThrows) {
+    config_t config = base_config();
+    config["SEED"] = "not_a_number";
+    EXPECT_THROW(cppied_context ctx(config), std::invalid_argument);
+}
+
+TEST_F(lkh_params_fixture, OutOfRangeOrNegativeSeedThrows) {
+    for (const char* bad : {"-1", "4294967296", "12abc", ""}) {
+        config_t config = base_config();
+        config["SEED"] = bad;
+        EXPECT_THROW(cppied_context ctx(config), std::invalid_argument) << "SEED = '" << bad << "'";
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -244,10 +296,15 @@ protected:
         config_t c = base_config();
         c["NAME"] = "lkh_params_test";
         c["WORKING_DIRECTORY"] = dir.string();
+        c["SEED"] = "7";
         return c;
     }
+    // Engine files are named NAME_s<SEED>_p<pid> (cppied_context::run_id).
+    fs::path file(const std::string& extension) const {
+        return dir / ("lkh_params_test_s7_p" + std::to_string(::getpid()) + extension);
+    }
     config_t par_file() {
-        return read_configuration((dir / "lkh_params_test.par").string());
+        return read_configuration(file(".par").string());
     }
 };
 
@@ -259,8 +316,8 @@ TEST_F(lkh_write_configuration_fixture, ContainsEngineFilesAndEveryParameter) {
     engine.write_configuration(no_warm_start);
 
     config_t par = par_file();
-    EXPECT_EQ(par.at("PROBLEM_FILE"), (dir / "lkh_params_test.tsp").string());
-    EXPECT_EQ(par.at("OUTPUT_TOUR_FILE"), (dir / "lkh_params_test.sol").string());
+    EXPECT_EQ(par.at("PROBLEM_FILE"), file(".tsp").string());
+    EXPECT_EQ(par.at("OUTPUT_TOUR_FILE"), file(".sol").string());
     EXPECT_FALSE(par.contains("INITIAL_TOUR_FILE"));
     for (auto& [k, v] : ctx.lkh_params)
         EXPECT_EQ(par.at(k), v) << k;
@@ -273,7 +330,7 @@ TEST_F(lkh_write_configuration_fixture, WarmStartAddsInitialTourFile) {
     std::vector<int> warm_start = {0, 1, 2};
     engine.write_configuration(warm_start);
     EXPECT_EQ(par_file().at("INITIAL_TOUR_FILE"),
-              (dir / "lkh_params_test.tour").string());
+              file(".tour").string());
 }
 
 // The parameter file is written before the timeout check: on timeout the
@@ -305,6 +362,99 @@ TEST_F(lkh_write_configuration_fixture, ParametersCannotOverrideEngineFiles) {
     engine.write_configuration(no_warm_start);
 
     config_t par = par_file();
-    EXPECT_EQ(par.at("PROBLEM_FILE"), (dir / "lkh_params_test.tsp").string());
-    EXPECT_EQ(par.at("OUTPUT_TOUR_FILE"), (dir / "lkh_params_test.sol").string());
+    EXPECT_EQ(par.at("PROBLEM_FILE"), file(".tsp").string());
+    EXPECT_EQ(par.at("OUTPUT_TOUR_FILE"), file(".sol").string());
+}
+
+// ---------------------------------------------------------------------------
+// cppied_context::run_id — per-run stem of the LKH files, so that several
+// processes running the same configuration (different or equal seeds) never
+// read or overwrite each other's .par/.tsp/.tour/.sol.
+// ---------------------------------------------------------------------------
+
+TEST_F(lkh_write_configuration_fixture, RunIdCombinesNameSeedAndProcess) {
+    cppied_context ctx(config());
+    EXPECT_EQ(ctx.run_id, "lkh_params_test_s7_p" + std::to_string(::getpid()));
+}
+
+TEST_F(lkh_write_configuration_fixture, DifferentSeedsGiveDifferentRunIds) {
+    config_t a = config(), b = config();
+    b["SEED"] = "8";
+    EXPECT_NE(cppied_context(a).run_id, cppied_context(b).run_id);
+}
+
+TEST_F(lkh_params_fixture, RunIdWithoutNameDoesNotAddName) {
+    cppied_context ctx(base_config());
+    EXPECT_FALSE(ctx.config.contains("NAME"));
+    EXPECT_EQ(ctx.run_id, "cppied_s" + ctx.config.at("SEED") + "_p" + std::to_string(::getpid()));
+}
+
+// Two runs of the same configuration with different seeds write distinct
+// parameter files that each point to their own problem and tour files.
+TEST_F(lkh_write_configuration_fixture, ConcurrentRunsWriteSeparateFiles) {
+    config_t ca = config(), cb = config();
+    cb["SEED"] = "8";
+    cppied_context a(ca), b(cb);
+    a.start_time = b.start_time = std::chrono::high_resolution_clock::now();
+    std::vector<int> warm_start = {1, 2, 3};
+    tsp_engine(a).write_configuration(warm_start);
+    tsp_engine(b).write_configuration(warm_start);
+
+    fs::path par_a = dir / (a.run_id + ".par"), par_b = dir / (b.run_id + ".par");
+    ASSERT_TRUE(fs::exists(par_a));
+    ASSERT_TRUE(fs::exists(par_b));
+    config_t pa = read_configuration(par_a.string()), pb = read_configuration(par_b.string());
+    for (const char* key : {"PROBLEM_FILE", "OUTPUT_TOUR_FILE", "INITIAL_TOUR_FILE"})
+        EXPECT_NE(pa.at(key), pb.at(key)) << key;
+}
+
+// ---------------------------------------------------------------------------
+// tsp_engine::remove_files — end-of-run cleanup (main.cpp).
+// ---------------------------------------------------------------------------
+
+TEST_F(lkh_write_configuration_fixture, RemoveFilesDeletesEveryEngineFile) {
+    cppied_context ctx(config());
+    ctx.start_time = std::chrono::high_resolution_clock::now();
+    tsp_engine engine(ctx);
+    std::vector<int> warm_start = {1, 2, 3};
+    engine.write_configuration(warm_start);
+    Eigen::MatrixXi C = Eigen::MatrixXi::Zero(3, 3);
+    engine.write_instance_file(C);
+    engine.write_initial_tour(warm_start);
+    std::ofstream(file(".sol")) << "TOUR_SECTION\n1\n-1\n";
+    for (const char* extension : tsp_engine::FILE_EXTENSIONS)
+        ASSERT_TRUE(fs::exists(file(extension))) << extension;
+
+    tsp_engine::remove_files(ctx);
+    for (const char* extension : tsp_engine::FILE_EXTENSIONS)
+        EXPECT_FALSE(fs::exists(file(extension))) << extension;
+}
+
+// Nothing written yet (e.g. GUROBI run, or failure before the first LKH call).
+TEST_F(lkh_write_configuration_fixture, RemoveFilesIgnoresMissingFiles) {
+    cppied_context ctx(config());
+    EXPECT_NO_THROW(tsp_engine::remove_files(ctx));
+}
+
+TEST_F(lkh_params_fixture, RemoveFilesIgnoresMissingWorkingDirectory) {
+    cppied_context ctx(base_config());
+    ASSERT_FALSE(ctx.config.contains("WORKING_DIRECTORY"));
+    EXPECT_NO_THROW(tsp_engine::remove_files(ctx));
+}
+
+// Only this run's files are removed: a concurrent run keeps its own.
+TEST_F(lkh_write_configuration_fixture, RemoveFilesKeepsOtherRunsFiles) {
+    config_t ca = config(), cb = config();
+    cb["SEED"] = "8";
+    cppied_context a(ca), b(cb);
+    a.start_time = b.start_time = std::chrono::high_resolution_clock::now();
+    std::vector<int> no_warm_start;
+    tsp_engine(a).write_configuration(no_warm_start);
+    tsp_engine(b).write_configuration(no_warm_start);
+    fs::path unrelated = write_file("unrelated.txt", "keep");
+
+    tsp_engine::remove_files(a);
+    EXPECT_FALSE(fs::exists(tsp_engine::file(a, ".par")));
+    EXPECT_TRUE(fs::exists(tsp_engine::file(b, ".par")));
+    EXPECT_TRUE(fs::exists(unrelated));
 }
