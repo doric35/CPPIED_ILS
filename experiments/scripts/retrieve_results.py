@@ -1,6 +1,6 @@
 from argparse import ArgumentParser
 from pathlib import Path
-import os
+import os, csv
 import pandas as pd
 
 parser = ArgumentParser()
@@ -13,12 +13,16 @@ HEADER = ["name","solver","length","turns","time","status"]
 
 def read_target_results():
     results = []
-    for directory, subdirectories, files in os.walk(args.target):
-        if "log_results.csv" in files:
-            filename = Path(os.path.join(directory, "log_results.csv"))
-            results.append(pd.read_csv(filename))
-            results[-1] = results[-1].tail(5)
-    return pd.concat(results)
+    count = 1
+    for directory, subdirectories, files in os.walk(args.source):
+        if "results_log.csv" in files:
+            filename = Path(os.path.join(directory, "results_log.csv"))
+            with open(filename, 'r', newline="") as f:
+                lines = list(csv.reader(f))
+            results.extend(lines[-args.nruns:])
+            print(count)
+            count += 1
+    return pd.DataFrame(results, columns = HEADER)
 
 if __name__ == "__main__":
     res = read_target_results()
@@ -27,5 +31,5 @@ if __name__ == "__main__":
         base = pd.read_csv(args.target)
         res = pd.concat([res, base], ignore_index=True)
 
-    res.drop_duplicates(subset="name", keep="last" ,inplace=True, ignore_index=True)
+    res = res.groupby("name", sort=False).tail(args.nruns)
     res.to_csv(args.target, index=False)
