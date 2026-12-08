@@ -19,7 +19,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp")
 file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "tests/*.cpp")
 
 #-----Optimization flags-----
-set(OPT_FLAGS -O3 -march=native)
+#set(OPT_FLAGS -O3 -march=native)
+set(OPT_FLAGS -O3 -march=native -g -fno-omit-frame-pointer)
 #set(OPT_FLAGS -g -O0 -Wall -Wextra -Werror -fsanitize=address -fno-omit-frame-pointer -g)
 #set(OPT_FLAGS -fsanitize=address -fno-omit-frame-pointer -g)
 
